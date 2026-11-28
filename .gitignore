@@ -1,0 +1,8 @@
+/target
+/web/pkg
+*.swp
+*~
+.DS_Store
+
+/mine
+

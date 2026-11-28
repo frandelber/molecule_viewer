@@ -1,0 +1,61 @@
+name: Deploy WebAssembly Viewer to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Rust toolchain with wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Generate samples manifest
+        run: python3 -c "import os, json; print(json.dumps(sorted([f for f in os.listdir('samples') if f.endswith('.mol')])))" > samples/manifest.json
+
+      - name: Build WebAssembly package
+        run: wasm-pack build --target web --out-dir web/pkg
+
+      - name: Assemble static site directory
+        run: |
+          mkdir -p _site/web
+          cp -r web/* _site/web/
+          cp -r samples _site/samples
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=./web/">' > _site/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

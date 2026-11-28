@@ -1,0 +1,39 @@
+# Simple Molecule Viewer
+
+A 3D molecule viewer with a shared **Rust core library** (`molecule_viewer`) usable both from native Rust clients and from the browser via **WebAssembly (`wasm-bindgen`) + WebGL2**.
+
+Currently supports **MDL `.mol` (V2000)** files, with a modular `src/formats/` layout ready for `.sdf`, `.xyz`, and `.pdb`.
+
+## Live Demo
+
+Open the [3D Molecule Viewer](https://frandelber.github.io/molecule_viewer/web/) or scan on mobile:
+
+<img src="qr.png" alt="Scan to open Molecule Viewer on mobile" width="180" />
+
+## Architecture
+
+- `src/elements.rs` — CPK-inspired element colors and radii.
+- `src/molecule.rs` — Format-agnostic `Molecule` model + flat GPU buffers (`[x, y, z, radius, r, g, b]` for atoms; `[ax, ay, az, bx, by, bz, radius]` for single/double/triple/aromatic bond cylinders).
+- `src/formats/mol.rs` — MDL V2000 `.mol` parser.
+- `src/wasm.rs` — `WasmMolecule` bindings exposing `atoms_ptr()` and `bonds_ptr()` for zero-copy `Float32Array` reads in WebGL2.
+- `web/` — Interactive WebGL2 ball-and-stick viewer (orbit, zoom, sample selector, file picker, drag-and-drop).
+- `examples/inspect_mol.rs` — Native CLI example using the same Rust API.
+
+## Commands
+
+```bash
+# Run unit tests (native)
+cargo test
+
+# Run the native CLI example
+cargo run --example inspect_mol -- samples/ethanol.mol
+
+# Only needed to add more mol samples
+make manifest
+
+# Build the WebAssembly package (outputs to web/pkg/)
+make wasm
+
+# Build WASM and serve over HTTP, then open http://localhost:8080/web/
+make serve
+```
